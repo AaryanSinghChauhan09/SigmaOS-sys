@@ -3,7 +3,7 @@ name = "SigmaOS-sys"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "GitHub description is a placeholder; component scope remains unclassified."
+description = "SigmaOS-sys — shared syscall/ABI abstraction layer."
 upstream = []
 
 [contract]
