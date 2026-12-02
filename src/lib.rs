@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! SigmaOS-sys — shared syscall/ABI abstraction layer.
 //!
 //! The single mechanism through which userland reaches kernel services:
