@@ -76,7 +76,10 @@ pub struct SyscallArgs {
 
 impl SyscallArgs {
     pub fn new(nr: u64) -> Self {
-        Self { nr, ..Default::default() }
+        Self {
+            nr,
+            ..Default::default()
+        }
     }
     pub fn arg(&self, i: usize) -> u64 {
         match i {
@@ -186,7 +189,10 @@ impl SyscallTable {
             .ok_or(TableError::UnknownSyscall(args.nr))?;
         if let Some(need) = entry.required {
             if !caps.contains(&need) {
-                return Err(TableError::MissingCapability { nr: args.nr, needed: need });
+                return Err(TableError::MissingCapability {
+                    nr: args.nr,
+                    needed: need,
+                });
             }
         }
         match entry.handler.handle(args) {
@@ -282,11 +288,16 @@ mod tests {
     fn duplicate_registration_rejected() {
         let mut t = SyscallTable::new();
         let e = || SyscallEntry {
-            nr: 1, name: "x", required: None,
+            nr: 1,
+            name: "x",
+            required: None,
             handler: Box::new(FnHandler(|_: &SyscallArgs| Ok(0))),
         };
         t.register(e()).unwrap();
-        assert!(matches!(t.register(e()), Err(TableError::DuplicateNumber(1))));
+        assert!(matches!(
+            t.register(e()),
+            Err(TableError::DuplicateNumber(1))
+        ));
     }
 
     #[test]
