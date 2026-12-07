@@ -60,6 +60,13 @@ fn parse_caps(s: &str) -> Vec<Capability> {
         .collect()
 }
 
+type Case = (
+    &'static str,
+    SyscallArgs,
+    Vec<Capability>,
+    Result<i64, &'static str>,
+);
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let table = demo_table();
@@ -68,7 +75,7 @@ fn main() -> ExitCode {
             println!("registered syscalls: {}", table.len());
             let admin = vec![Capability::SysAdmin];
             // (name, args, caps, expected: Ok(v) or Err-substring)
-            let cases: Vec<(&str, SyscallArgs, Vec<Capability>, Result<i64, &str>)> = vec![
+            let cases: Vec<Case> = vec![
                 ("getpid", SyscallArgs::new(1), vec![], Ok(4242)),
                 (
                     "add(20,22)",
