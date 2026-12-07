@@ -66,32 +66,54 @@ fn main() -> ExitCode {
     match args.first().map(String::as_str) {
         Some("selftest") | None => {
             println!("registered syscalls: {}", table.len());
-            let no_caps: Vec<Capability> = Vec::new();
             let admin = vec![Capability::SysAdmin];
-            let cases: Vec<(&str, SyscallArgs, &[Capability])> = vec![
-                ("getpid", SyscallArgs::new(1), &no_caps),
+            // (name, args, caps, expected: Ok(v) or Err-substring)
+            let cases: Vec<(&str, SyscallArgs, Vec<Capability>, Result<i64, &str>)> = vec![
+                ("getpid", SyscallArgs::new(1), vec![], Ok(4242)),
                 (
                     "add(20,22)",
                     SyscallArgs::new(2).with_arg(0, 20).with_arg(1, 22),
-                    &no_caps,
+                    vec![],
+                    Ok(42),
                 ),
-                ("admin w/o cap", SyscallArgs::new(3), &no_caps),
-                ("admin w/ cap", SyscallArgs::new(3), &admin),
-                ("fault", SyscallArgs::new(4), &no_caps),
-                ("unknown nr 99", SyscallArgs::new(99), &no_caps),
+                (
+                    "admin w/o cap",
+                    SyscallArgs::new(3),
+                    vec![],
+                    Err("capability"),
+                ),
+                ("admin w/ cap", SyscallArgs::new(3), admin.clone(), Ok(0)),
+                ("fault", SyscallArgs::new(4), vec![], Ok(-14)),
+                (
+                    "unknown nr 99",
+                    SyscallArgs::new(99),
+                    vec![],
+                    Err("unknown"),
+                ),
             ];
             let mut failures = 0;
-            for (name, a, caps) in cases {
-                match table.dispatch(&a, caps) {
-                    Ok(v) => println!("{name}: -> {v}"),
+            for (name, a, caps, expected) in cases {
+                let got = table.dispatch(&a, &caps);
+                let ok = match (&got, &expected) {
+                    (Ok(v), Ok(e)) => v == e,
+                    (Err(e), Err(sub)) => e.to_string().contains(sub),
+                    _ => false,
+                };
+                match &got {
+                    Ok(v) => println!("{name}: -> {v}{}", if ok { "" } else { "  UNEXPECTED" }),
                     Err(e) => {
-                        println!("{name}: table-error {e}");
-                        failures += 1;
+                        println!(
+                            "{name}: table-error {e}{}",
+                            if ok { "" } else { "  UNEXPECTED" }
+                        )
                     }
+                }
+                if !ok {
+                    failures += 1;
                 }
             }
             if failures > 0 {
-                eprintln!("{failures} unexpected table errors");
+                eprintln!("{failures} check(s) failed");
                 ExitCode::FAILURE
             } else {
                 println!("selftest OK");
