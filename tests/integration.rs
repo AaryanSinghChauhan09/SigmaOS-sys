@@ -7,9 +7,11 @@ fn sys_table_smoke() {
         nr: 60, // exit
         name: "exit",
         required: None,
-        handler: Box::new(FnHandler(|a: &SyscallArgs| Ok(a.arg(0)))),
+        handler: Box::new(FnHandler(|a: &SyscallArgs| {
+            a.arg(0).ok_or(AbiError::InvalidArgument)
+        })),
     })
     .unwrap();
-    let args = SyscallArgs::new(60).with_arg(0, 0);
-    assert_eq!(t.dispatch(&args, &[]).unwrap(), 0);
+    let args = SyscallArgs::new(60).with_arg(0, 0).unwrap();
+    assert_eq!(t.dispatch(&args, &[]), 0);
 }

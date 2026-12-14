@@ -34,9 +34,45 @@ pub enum AbiError {
     Io,
     /// Maps to ENOMEM (12).
     OutOfMemory,
-    /// Custom errno value for subsystem-specific errors.
-    Custom(i32),
+    /// Validated custom errno value for subsystem-specific errors.
+    Custom(Errno),
 }
+
+/// A positive errno value that fits the syscall ABI's reserved error range.
+///
+/// Construction is checked so a custom error cannot be mistaken for a
+/// successful syscall result or overflow the negative errno representation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Errno(i32);
+
+impl Errno {
+    /// Largest errno value represented as an error by the syscall ABI.
+    pub const MAX: i32 = 4095;
+
+    /// Construct a custom errno in the inclusive range 1..=4095.
+    pub fn new(value: i32) -> Result<Self, InvalidErrno> {
+        if (1..=Self::MAX).contains(&value) {
+            Ok(Self(value))
+        } else {
+            Err(InvalidErrno(value))
+        }
+    }
+
+    pub const fn get(self) -> i32 {
+        self.0
+    }
+}
+
+/// A custom errno outside the syscall ABI's valid error range.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InvalidErrno(pub i32);
+
+impl fmt::Display for InvalidErrno {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "errno {} is outside 1..=4095", self.0)
+    }
+}
+impl std::error::Error for InvalidErrno {}
 
 impl AbiError {
     /// POSIX errno number (x86_64 asm-generic values).
@@ -50,7 +86,7 @@ impl AbiError {
             AbiError::BadAddress => 14,
             AbiError::InvalidArgument => 22,
             AbiError::NotImplemented => 38,
-            AbiError::Custom(n) => *n,
+            AbiError::Custom(n) => n.get(),
         }
     }
 }
@@ -81,18 +117,18 @@ impl SyscallArgs {
             ..Default::default()
         }
     }
-    pub fn arg(&self, i: usize) -> u64 {
+    pub fn arg(&self, i: usize) -> Option<u64> {
         match i {
-            0 => self.arg0,
-            1 => self.arg1,
-            2 => self.arg2,
-            3 => self.arg3,
-            4 => self.arg4,
-            5 => self.arg5,
-            _ => 0,
+            0 => Some(self.arg0),
+            1 => Some(self.arg1),
+            2 => Some(self.arg2),
+            3 => Some(self.arg3),
+            4 => Some(self.arg4),
+            5 => Some(self.arg5),
+            _ => None,
         }
     }
-    pub fn with_arg(mut self, i: usize, v: u64) -> Self {
+    pub fn with_arg(mut self, i: usize, v: u64) -> Result<Self, ArgumentIndexError> {
         match i {
             0 => self.arg0 = v,
             1 => self.arg1 = v,
@@ -100,11 +136,22 @@ impl SyscallArgs {
             3 => self.arg3 = v,
             4 => self.arg4 = v,
             5 => self.arg5 = v,
-            _ => {}
+            _ => return Err(ArgumentIndexError(i)),
         }
-        self
+        Ok(self)
     }
 }
+
+/// Index outside the six registers in a syscall argument frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ArgumentIndexError(pub usize);
+
+impl fmt::Display for ArgumentIndexError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "syscall argument index {} is outside 0..6", self.0)
+    }
+}
+impl std::error::Error for ArgumentIndexError {}
 
 /// One syscall implementation — the `sys_*` function analogue.
 /// Handlers are pure mechanism: they get raw args and return a raw value
@@ -137,22 +184,16 @@ pub struct SyscallEntry {
     pub handler: Box<dyn SyscallHandler>,
 }
 
-/// Errors from table construction/dispatch.
+/// Errors from table construction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TableError {
     DuplicateNumber(u64),
-    UnknownSyscall(u64),
-    MissingCapability { nr: u64, needed: Capability },
 }
 
 impl fmt::Display for TableError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             TableError::DuplicateNumber(n) => write!(f, "duplicate syscall number {n}"),
-            TableError::UnknownSyscall(n) => write!(f, "unknown syscall {n}"),
-            TableError::MissingCapability { nr, needed } => {
-                write!(f, "syscall {nr} requires capability {needed:?}")
-            }
         }
     }
 }
@@ -179,25 +220,21 @@ impl SyscallTable {
 
     /// Dispatch a syscall for a caller holding `caps`.
     ///
-    /// Returns the raw syscall-ABI result: `Ok(value)` on success,
-    /// `Ok(-errno)` on handler error (Linux convention), and
-    /// `Err(TableError)` for unknown numbers / missing capabilities.
-    pub fn dispatch(&self, args: &SyscallArgs, caps: &[Capability]) -> Result<i64, TableError> {
-        let entry = self
-            .entries
-            .get(&args.nr)
-            .ok_or(TableError::UnknownSyscall(args.nr))?;
+    /// Returns the raw syscall-ABI result: success values are returned
+    /// directly and failures are returned as negative errno values.
+    /// Unknown numbers map to ENOSYS; missing capabilities map to EPERM.
+    pub fn dispatch(&self, args: &SyscallArgs, caps: &[Capability]) -> i64 {
+        let Some(entry) = self.entries.get(&args.nr) else {
+            return -(AbiError::NotImplemented.errno() as i64);
+        };
         if let Some(need) = entry.required {
             if !caps.contains(&need) {
-                return Err(TableError::MissingCapability {
-                    nr: args.nr,
-                    needed: need,
-                });
+                return -(AbiError::PermissionDenied.errno() as i64);
             }
         }
         match entry.handler.handle(args) {
-            Ok(v) => Ok(v as i64),
-            Err(e) => Ok(-(e.errno() as i64)),
+            Ok(v) => v as i64,
+            Err(e) => -(e.errno() as i64),
         }
     }
 
@@ -244,7 +281,7 @@ mod tests {
     fn dispatch_returns_handler_value() {
         let t = table_with_getpid();
         let args = SyscallArgs::new(39);
-        assert_eq!(t.dispatch(&args, &[]).unwrap(), 4242);
+        assert_eq!(t.dispatch(&args, &[]), 4242);
     }
 
     #[test]
@@ -258,20 +295,17 @@ mod tests {
         })
         .unwrap();
         let args = SyscallArgs::new(1);
-        assert_eq!(t.dispatch(&args, &[]).unwrap(), -14);
+        assert_eq!(t.dispatch(&args, &[]), -14);
     }
 
     #[test]
-    fn unknown_syscall_fails() {
+    fn unknown_syscall_returns_enosys() {
         let t = SyscallTable::new();
-        assert!(matches!(
-            t.dispatch(&SyscallArgs::new(9999), &[]),
-            Err(TableError::UnknownSyscall(9999))
-        ));
+        assert_eq!(t.dispatch(&SyscallArgs::new(9999), &[]), -38);
     }
 
     #[test]
-    fn capability_gate_enforced() {
+    fn capability_gate_returns_eperm() {
         let mut t = SyscallTable::new();
         t.register(SyscallEntry {
             nr: 165, // mount
@@ -281,11 +315,8 @@ mod tests {
         })
         .unwrap();
         let args = SyscallArgs::new(165);
-        assert!(matches!(
-            t.dispatch(&args, &[]),
-            Err(TableError::MissingCapability { .. })
-        ));
-        assert_eq!(t.dispatch(&args, &[Capability::SysAdmin]).unwrap(), 0);
+        assert_eq!(t.dispatch(&args, &[]), -1);
+        assert_eq!(t.dispatch(&args, &[Capability::SysAdmin]), 0);
     }
 
     #[test]
@@ -306,9 +337,14 @@ mod tests {
 
     #[test]
     fn args_accessor_roundtrip() {
-        let a = SyscallArgs::new(9).with_arg(0, 0x1000).with_arg(2, 4096);
-        assert_eq!(a.arg(0), 0x1000);
-        assert_eq!(a.arg(2), 4096);
-        assert_eq!(a.arg(5), 0);
+        let a = SyscallArgs::new(9)
+            .with_arg(0, 0x1000)
+            .unwrap()
+            .with_arg(2, 4096)
+            .unwrap();
+        assert_eq!(a.arg(0), Some(0x1000));
+        assert_eq!(a.arg(2), Some(4096));
+        assert_eq!(a.arg(5), Some(0));
+        assert_eq!(a.arg(6), None);
     }
 }
