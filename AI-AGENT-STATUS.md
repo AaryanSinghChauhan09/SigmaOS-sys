@@ -7,11 +7,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-sys
-- **Description:** SigmaOS-sys — shared syscall/ABI abstraction layer.
-- **Implementation:** Rust crate — 2 source file(s), ~487 LOC
-- **Language:** rust · **Maturity:** Implemented
+- **Description:** Safe syscall handler table, capability checks, and errno boundary; runtime integration pending.
+- **Implementation:** Rust crate — 2 source file(s), ~541 LOC
+- **Language:** rust · **Maturity:** Partial
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** docs: add STATUS.md with status, connections, AI rules, and roadmap (2026-12-08)
+- **Last commit:** fix(sys): syscall handler table errno and capability boundary (2026-12-14)
 - **Working tree:** clean
 
 ## Connection status
