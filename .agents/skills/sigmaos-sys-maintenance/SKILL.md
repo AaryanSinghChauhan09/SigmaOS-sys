@@ -1,6 +1,6 @@
 ---
 name: sigmaos-sys-maintenance
-description: Maintain SigmaOS-sys (system): Safe syscall handler table, capability checks, and errno boundary; runtime integration pending.
+description: "Maintain SigmaOS-sys (system): Safe syscall handler table, capability checks, and errno boundary; runtime integration pending."
 ---
 
 # SigmaOS-sys Maintenance & Parity Skill
