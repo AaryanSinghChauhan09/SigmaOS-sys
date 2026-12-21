@@ -62,3 +62,16 @@ Architectural and reliability patterns inspired by mature open-source components
 1. Harden atomic boot-slot/state persistence with fsync barriers, checksummed headers, and deterministic rollback counters (RAUC/systemd-boot pattern).
 2. Add QEMU/OVMF hardware-in-the-loop and fault-injection tests covering corrupted metadata and partial-write recovery.
 3. Integrate cleanly with `SigmaOS-system` and `SigmaOS-ISO` boot profiles for end-to-end verified boot.
+
+<!-- sigmaos-whats-next:begin -->
+
+## What's next
+
+- **Declared maturity:** `Partial`
+- **Next milestone:** Connect the handler table to architecture entry and real kernel service contexts
+- **Test evidence:** Offline cargo check passes after syscall argument and errno-boundary changes; checked custom errno and trusted capability provenance documented; tests were not rerun
+- Declared next milestone: Connect the handler table to architecture entry and real kernel service contexts
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
+<!-- sigmaos-whats-next:end -->
