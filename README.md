@@ -20,6 +20,20 @@ Connect the handler table to architecture entry and real kernel service contexts
 
 Offline cargo check passes after syscall argument and errno-boundary changes; checked custom errno and trusted capability provenance documented; tests were not rerun
 
+## Quick start
+
+```sh
+cargo build --release
+cargo run --release -- --help
+# or install: cargo install --path .
+```
+
+## What's next
+
+- Declared next milestone: Connect the handler table to architecture entry and real kernel service contexts
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
 ## Build & Test
 
 ```sh

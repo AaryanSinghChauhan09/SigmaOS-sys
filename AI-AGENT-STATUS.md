@@ -8,11 +8,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-sys
 - **Description:** Safe syscall handler table, capability checks, and errno boundary; runtime integration pending.
-- **Implementation:** Rust crate — 2 source file(s), ~541 LOC
+- **Implementation:** Rust — 4 source file(s), ~568 LOC + 1 shell script(s), ~79 LOC
 - **Language:** rust · **Maturity:** Partial
 - **Tests:** `tests/` present · **CI workflows:** 2
 - **Last commit:** docs: sync generated status/readme from fleet state (2026-12-21)
-- **Working tree:** clean
+- **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
 
