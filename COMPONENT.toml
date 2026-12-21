@@ -7,7 +7,7 @@ description = "Safe syscall handler table, capability checks, and errno boundary
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-sys"]
 depends_on = []
 
 [maturity]
