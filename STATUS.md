@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** SigmaOS-sys — shared syscall/ABI abstraction layer.
+- **Description:** Safe syscall handler table, capability checks, and errno boundary; runtime integration pending.
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-sys` · Version `0.1.0` · Kind `unknown` · Category `Unclassified`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
