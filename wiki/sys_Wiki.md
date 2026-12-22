@@ -4,7 +4,7 @@ Safe syscall handler table, capability checks, and errno boundary; runtime integ
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-sys`
 - **Maturity:** Partial
 - **Language:** rust
 
