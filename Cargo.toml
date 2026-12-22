@@ -2,5 +2,5 @@
 name = "sigmaos-sys"
 version = "0.1.0"
 edition = "2021"
-description = "SigmaOS shared syscall/ABI abstraction layer"
+description = "Safe syscall handler table, capability checks, and errno boundary; runtime integration pending."
 license = "GPL-3.0-or-later"
