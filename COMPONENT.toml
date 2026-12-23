@@ -12,6 +12,6 @@ provides = ["sigmaos-sys"]
 depends_on = []
 
 [maturity]
-status = "Partial"
+status = "Beta"
 test_evidence = "Offline cargo check passes after syscall argument and errno-boundary changes; checked custom errno and trusted capability provenance documented; tests were not rerun"
 next_milestone = "Connect the handler table to architecture entry and real kernel service contexts"
