@@ -67,7 +67,7 @@ Architectural and reliability patterns inspired by mature open-source components
 
 ## What's next
 
-- **Declared maturity:** `Partial`
+- **Declared maturity:** `Beta`
 - **Next milestone:** Connect the handler table to architecture entry and real kernel service contexts
 - **Test evidence:** Offline cargo check passes after syscall argument and errno-boundary changes; checked custom errno and trusted capability provenance documented; tests were not rerun
 - Declared next milestone: Connect the handler table to architecture entry and real kernel service contexts

@@ -9,10 +9,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Component:** SigmaOS-sys
 - **Description:** Safe syscall handler table, capability checks, and errno boundary; runtime integration pending.
 - **Implementation:** Rust — 4 source file(s), ~568 LOC + 1 shell script(s), ~79 LOC
-- **Language:** rust · **Maturity:** Partial
+- **Language:** rust · **Maturity:** Beta
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** chore: sync Cargo.toml description from component manifest (2026-12-22)
-- **Working tree:** clean
+- **Last commit:** chore(manifest): normalize maturity.status to canonical vocabulary (2026-12-23)
+- **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
 
@@ -25,7 +25,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 ## What's next
 
-- **Declared maturity:** `Partial`
+- **Declared maturity:** `Beta`
 - **Next milestone:** Connect the handler table to architecture entry and real kernel service contexts
 - **Test evidence:** Offline cargo check passes after syscall argument and errno-boundary changes; checked custom errno and trusted capability provenance documented; tests were not rerun
 - Declared next milestone: Connect the handler table to architecture entry and real kernel service contexts
